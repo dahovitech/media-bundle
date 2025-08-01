@@ -1,0 +1,41 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    # Services du bundle
+    DahoviTech\MediaBundle\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Tests/'
+
+    # Configuration des services avec paramètres
+    DahoviTech\MediaBundle\Service\MediaManager:
+        arguments:
+            $config: '%dahovi_tech_media.config%'
+
+    DahoviTech\MediaBundle\Service\FileProcessorService:
+        arguments:
+            $config: '%dahovi_tech_media.config%'
+
+    DahoviTech\MediaBundle\Service\SecurityService:
+        arguments:
+            $config: '%dahovi_tech_media.config%'
+
+    # Event Listeners
+    DahoviTech\MediaBundle\EventListener\MediaUploadListener:
+        tags:
+            - { name: kernel.event_listener, event: vich_uploader.post_upload, method: onVichUploaderPostUpload }
+
+    # Commands
+    DahoviTech\MediaBundle\Command\CleanupExpiredMediaCommand:
+        tags: ['console.command']
+
+    DahoviTech\MediaBundle\Command\GenerateThumbnailsCommand:
+        tags: ['console.command']
+
+    DahoviTech\MediaBundle\Command\MediaStatisticsCommand:
+        tags: ['console.command']

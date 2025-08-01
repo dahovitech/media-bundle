@@ -1,0 +1,272 @@
+{% extends '@DahoviTechMedia/admin/base.html.twig' %}
+
+{% block page_title %}Télécharger des fichiers{% endblock %}
+
+{% block content %}
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Zone d'upload -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-cloud-upload me-2"></i>
+                        Télécharger des fichiers
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="upload-zone mb-4">
+                        <i class="bi bi-cloud-upload fs-1 text-muted mb-3"></i>
+                        <h5>Glissez-déposez vos fichiers ici</h5>
+                        <p class="text-muted">ou cliquez pour sélectionner des fichiers</p>
+                        <input type="file" class="filepond" name="files[]" multiple 
+                               data-allow-reorder="true"
+                               data-max-file-size="10MB"
+                               data-max-files="10">
+                    </div>
+                    
+                    <!-- Informations sur les fichiers autorisés -->
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle me-2"></i>Fichiers autorisés :</h6>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <strong>Images :</strong><br>
+                                JPG, JPEG, PNG, GIF, WebP
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Documents :</strong><br>
+                                TXT, DOC, DOCX
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Autres :</strong><br>
+                                PDF
+                            </div>
+                        </div>
+                        <hr>
+                        <small>
+                            <strong>Taille maximale :</strong> 10 MB par fichier<br>
+                            <strong>Nombre maximum :</strong> 10 fichiers simultanément
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Résultats d'upload -->
+            <div id="upload-results" class="card d-none">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Résultats de l'upload
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="upload-summary" class="mb-3"></div>
+                    <div id="uploaded-files"></div>
+                    <div id="upload-errors"></div>
+                    
+                    <div class="mt-3">
+                        <a href="{{ path('dahovi_tech_media_admin_index') }}" class="btn btn-primary">
+                            <i class="bi bi-grid-3x3-gap me-2"></i>
+                            Voir tous les médias
+                        </a>
+                        <button type="button" class="btn btn-outline-secondary" onclick="resetUpload()">
+                            <i class="bi bi-arrow-repeat me-2"></i>
+                            Télécharger d'autres fichiers
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulaire d'upload simple (fallback) -->
+            <div class="card" id="simple-upload-form" style="display: none;">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-upload me-2"></i>
+                        Upload simple
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="fallback-form" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="files" class="form-label">Sélectionner des fichiers</label>
+                            <input type="file" class="form-control" id="files" name="files[]" multiple
+                                   accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.doc,.docx">
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-cloud-upload me-2"></i>
+                            Télécharger
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    <script>
+        // Configuration FilePond
+        FilePond.registerPlugin(
+            FilePondPluginImagePreview,
+            FilePondPluginFileValidateType,
+            FilePondPluginFileValidateSize
+        );
+
+        // Configuration pour la validation des types de fichiers
+        const validFileTypes = [
+            'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp',
+            'application/pdf', 'text/plain',
+            'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        ];
+
+        // Initialisation de FilePond
+        const pond = FilePond.create(document.querySelector('.filepond'), {
+            acceptedFileTypes: validFileTypes,
+            maxFileSize: '10MB',
+            maxFiles: 10,
+            allowMultiple: true,
+            allowReorder: true,
+            instantUpload: false,
+            allowProcess: true,
+            allowRevert: false,
+            allowRemove: true,
+            labelIdle: 'Glissez-déposez vos fichiers ou <span class="filepond--label-action">parcourez</span>',
+            labelInvalidField: 'Le champ contient des fichiers non valides',
+            labelFileWaitingForSize: 'En attente de la taille',
+            labelFileSizeNotAvailable: 'Taille non disponible',
+            labelFileLoading: 'Chargement',
+            labelFileLoadError: 'Erreur lors du chargement',
+            labelFileProcessing: 'Upload en cours',
+            labelFileProcessingComplete: 'Upload terminé',
+            labelFileProcessingAborted: 'Upload annulé',
+            labelFileProcessingError: 'Erreur lors de l\'upload',
+            labelFileRemoveError: 'Erreur lors de la suppression',
+            labelTapToCancel: 'appuyez pour annuler',
+            labelTapToRetry: 'appuyez pour réessayer',
+            labelTapToUndo: 'appuyez pour annuler',
+            labelButtonRemoveItem: 'Supprimer',
+            labelButtonAbortItemLoad: 'Annuler',
+            labelButtonRetryItemLoad: 'Réessayer',
+            labelButtonAbortItemProcessing: 'Annuler',
+            labelButtonUndoItemProcessing: 'Annuler',
+            labelButtonRetryItemProcessing: 'Réessayer',
+            labelButtonProcessItem: 'Upload',
+            server: {
+                process: {
+                    url: '/api/media/upload/multiple',
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    onload: (response) => {
+                        const result = JSON.parse(response);
+                        handleUploadResult(result);
+                        return result;
+                    },
+                    onerror: (response) => {
+                        console.error('Erreur upload:', response);
+                        showError('Erreur lors de l\'upload des fichiers');
+                    }
+                }
+            }
+        });
+
+        // Gestion des résultats d'upload
+        function handleUploadResult(result) {
+            const resultsCard = document.getElementById('upload-results');
+            const summaryEl = document.getElementById('upload-summary');
+            const uploadedEl = document.getElementById('uploaded-files');
+            const errorsEl = document.getElementById('upload-errors');
+
+            // Afficher le résumé
+            summaryEl.innerHTML = `
+                <div class="alert alert-${result.summary.failed > 0 ? 'warning' : 'success'}">
+                    <strong>Résumé :</strong> 
+                    ${result.summary.success} fichier(s) téléchargé(s) avec succès, 
+                    ${result.summary.failed} échec(s) sur ${result.summary.total} fichier(s) total.
+                </div>
+            `;
+
+            // Afficher les fichiers téléchargés
+            if (Object.keys(result.uploaded).length > 0) {
+                let uploadedHtml = '<h6>Fichiers téléchargés :</h6><div class="row">';
+                for (const [index, media] of Object.entries(result.uploaded)) {
+                    uploadedHtml += `
+                        <div class="col-md-4 mb-3">
+                            <div class="card">
+                                <div class="card-body p-2">
+                                    <h6 class="card-title text-truncate">${media.name}</h6>
+                                    <p class="card-text small text-muted">${media.originalFilename}</p>
+                                    <a href="/admin/media/${media.id}" class="btn btn-sm btn-outline-primary">Voir</a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                uploadedHtml += '</div>';
+                uploadedEl.innerHTML = uploadedHtml;
+            }
+
+            // Afficher les erreurs
+            if (Object.keys(result.errors).length > 0) {
+                let errorsHtml = '<h6 class="text-danger">Erreurs :</h6><div class="alert alert-danger">';
+                for (const [index, error] of Object.entries(result.errors)) {
+                    errorsHtml += `<div><strong>Fichier ${parseInt(index) + 1} :</strong> ${error}</div>`;
+                }
+                errorsHtml += '</div>';
+                errorsEl.innerHTML = errorsHtml;
+            }
+
+            // Afficher les résultats
+            resultsCard.classList.remove('d-none');
+            
+            // Masquer la zone d'upload
+            document.querySelector('.card').style.display = 'none';
+        }
+
+        // Réinitialiser l'upload
+        function resetUpload() {
+            pond.removeFiles();
+            document.getElementById('upload-results').classList.add('d-none');
+            document.querySelector('.card').style.display = 'block';
+        }
+
+        // Afficher une erreur
+        function showError(message) {
+            const alertHtml = `
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            document.querySelector('main').insertAdjacentHTML('afterbegin', alertHtml);
+        }
+
+        // Fallback pour les navigateurs qui ne supportent pas FilePond
+        if (!window.FilePond) {
+            document.getElementById('simple-upload-form').style.display = 'block';
+            document.querySelector('.upload-zone').style.display = 'none';
+            
+            document.getElementById('fallback-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData();
+                const files = document.getElementById('files').files;
+                
+                for (let i = 0; i < files.length; i++) {
+                    formData.append('files[]', files[i]);
+                }
+                
+                fetch('/api/media/upload/multiple', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(result => handleUploadResult(result))
+                .catch(error => {
+                    console.error('Erreur:', error);
+                    showError('Erreur lors de l\'upload des fichiers');
+                });
+            });
+        }
+    </script>
+{% endblock %}

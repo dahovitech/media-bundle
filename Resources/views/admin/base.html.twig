@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gestionnaire de Médias{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- FilePond CSS -->
+    <link href="https://unpkg.com/filepond/dist/filepond.css" rel="stylesheet">
+    <link href="https://unpkg.com/filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css" rel="stylesheet">
+    
+    {% block stylesheets %}{% endblock %}
+    
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background-color: #f8f9fa;
+            border-right: 1px solid #dee2e6;
+        }
+        
+        .media-thumbnail {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+        
+        .media-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .media-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .media-type-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 0.75rem;
+        }
+        
+        .file-size {
+            color: #6c757d;
+            font-size: 0.875rem;
+        }
+        
+        .upload-zone {
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            padding: 3rem;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .upload-zone:hover {
+            border-color: #007bff;
+            background-color: #f8f9ff;
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <h5 class="px-3 mb-3">
+                        <i class="bi bi-collection-fill me-2"></i>
+                        Gestionnaire de Médias
+                    </h5>
+                    
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {{ app.request.get('_route') == 'dahovi_tech_media_admin_index' ? 'active' : '' }}" 
+                               href="{{ path('dahovi_tech_media_admin_index') }}">
+                                <i class="bi bi-grid-3x3-gap-fill me-2"></i>
+                                Tous les médias
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ app.request.get('_route') == 'dahovi_tech_media_admin_upload' ? 'active' : '' }}" 
+                               href="{{ path('dahovi_tech_media_admin_upload') }}">
+                                <i class="bi bi-cloud-upload-fill me-2"></i>
+                                Télécharger
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ app.request.get('_route') == 'dahovi_tech_media_admin_gallery' ? 'active' : '' }}" 
+                               href="{{ path('dahovi_tech_media_admin_gallery') }}">
+                                <i class="bi bi-images me-2"></i>
+                                Galerie
+                            </a>
+                        </li>
+                        {% if is_granted('ROLE_ADMIN') %}
+                        <li class="nav-item">
+                            <a class="nav-link {{ app.request.get('_route') == 'dahovi_tech_media_admin_statistics' ? 'active' : '' }}" 
+                               href="{{ path('dahovi_tech_media_admin_statistics') }}">
+                                <i class="bi bi-graph-up me-2"></i>
+                                Statistiques
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                    
+                    <hr>
+                    
+                    <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+                        <span>Filtres</span>
+                    </h6>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('dahovi_tech_media_admin_index', {type: 'image'}) }}">
+                                <i class="bi bi-image me-2"></i>
+                                Images
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('dahovi_tech_media_admin_index', {type: 'document'}) }}">
+                                <i class="bi bi-file-earmark-text me-2"></i>
+                                Documents
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ path('dahovi_tech_media_admin_index', {type: 'pdf'}) }}">
+                                <i class="bi bi-file-earmark-pdf me-2"></i>
+                                PDF
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">{% block page_title %}Gestionnaire de Médias{% endblock %}</h1>
+                    
+                    {% block page_actions %}
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <a href="{{ path('dahovi_tech_media_admin_upload') }}" class="btn btn-primary">
+                                <i class="bi bi-cloud-upload me-2"></i>
+                                Télécharger
+                            </a>
+                        </div>
+                    </div>
+                    {% endblock %}
+                </div>
+
+                {% for label, messages in app.flashes %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ label == 'error' ? 'danger' : label }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endfor %}
+
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- FilePond JS -->
+    <script src="https://unpkg.com/filepond-plugin-image-preview/dist/filepond-plugin-image-preview.js"></script>
+    <script src="https://unpkg.com/filepond-plugin-file-validate-type/dist/filepond-plugin-file-validate-type.js"></script>
+    <script src="https://unpkg.com/filepond-plugin-file-validate-size/dist/filepond-plugin-file-validate-size.js"></script>
+    <script src="https://unpkg.com/filepond/dist/filepond.js"></script>
+    
+    {% block javascripts %}{% endblock %}
+</body>
+</html>

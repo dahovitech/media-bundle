@@ -1,0 +1,274 @@
+{% extends '@DahoviTechMedia/admin/base.html.twig' %}
+
+{% block page_title %}
+    {% if filters.type %}
+        {{ filters.type|title }}s
+    {% else %}
+        Tous les médias
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <!-- Statistiques rapides -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2">Total</h6>
+                            <h4 class="card-title mb-0">{{ statistics.total }}</h4>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-collection fs-1 opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2 text-muted">Images</h6>
+                            <h4 class="card-title mb-0">
+                                {% set imageCount = 0 %}
+                                {% for typeInfo in statistics.by_type %}
+                                    {% if typeInfo.type == 'image' %}
+                                        {% set imageCount = typeInfo.count %}
+                                    {% endif %}
+                                {% endfor %}
+                                {{ imageCount }}
+                            </h4>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-image fs-1 text-muted"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2 text-muted">Documents</h6>
+                            <h4 class="card-title mb-0">
+                                {% set docCount = 0 %}
+                                {% for typeInfo in statistics.by_type %}
+                                    {% if typeInfo.type in ['document', 'pdf'] %}
+                                        {% set docCount = docCount + typeInfo.count %}
+                                    {% endif %}
+                                {% endfor %}
+                                {{ docCount }}
+                            </h4>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-file-earmark-text fs-1 text-muted"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2 text-muted">Taille totale</h6>
+                            <h4 class="card-title mb-0">{{ (statistics.total_size / 1024 / 1024)|number_format(1) }} MB</h4>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-hdd fs-1 text-muted"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres et recherche -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-6">
+                    <label for="search" class="form-label">Rechercher</label>
+                    <input type="text" class="form-control" id="search" name="search" 
+                           value="{{ filters.search }}" placeholder="Nom, description ou nom de fichier...">
+                </div>
+                <div class="col-md-4">
+                    <label for="type" class="form-label">Type</label>
+                    <select class="form-select" id="type" name="type">
+                        <option value="">Tous les types</option>
+                        <option value="image" {{ filters.type == 'image' ? 'selected' : '' }}>Images</option>
+                        <option value="document" {{ filters.type == 'document' ? 'selected' : '' }}>Documents</option>
+                        <option value="pdf" {{ filters.type == 'pdf' ? 'selected' : '' }}>PDF</option>
+                        <option value="other" {{ filters.type == 'other' ? 'selected' : '' }}>Autres</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-outline-primary">
+                            <i class="bi bi-search me-1"></i>
+                            Filtrer
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Liste des médias -->
+    {% if medias|length > 0 %}
+        <div class="row">
+            {% for media in medias %}
+                <div class="col-md-6 col-lg-4 col-xl-3 mb-4">
+                    <div class="card media-card h-100">
+                        <div class="position-relative">
+                            {% if media.isImage %}
+                                <img src="{{ media.thumbnailUrl }}" class="card-img-top" alt="{{ media.altText ?: media.name }}"
+                                     style="height: 200px; object-fit: cover;">
+                            {% else %}
+                                <div class="card-img-top d-flex align-items-center justify-content-center bg-light"
+                                     style="height: 200px;">
+                                    {% if media.type == 'pdf' %}
+                                        <i class="bi bi-file-earmark-pdf fs-1 text-danger"></i>
+                                    {% elseif media.type == 'document' %}
+                                        <i class="bi bi-file-earmark-text fs-1 text-primary"></i>
+                                    {% else %}
+                                        <i class="bi bi-file-earmark fs-1 text-muted"></i>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                            
+                            <span class="badge bg-primary media-type-badge">{{ media.type|upper }}</span>
+                            
+                            {% if not media.isPublic %}
+                                <span class="badge bg-warning position-absolute top-0 start-0 m-2">
+                                    <i class="bi bi-lock"></i>
+                                </span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="card-body">
+                            <h6 class="card-title">{{ media.name }}</h6>
+                            {% if media.description %}
+                                <p class="card-text text-muted small">{{ media.description|slice(0, 80) }}...</p>
+                            {% endif %}
+                            <p class="card-text">
+                                <small class="text-muted">
+                                    {{ media.originalFilename }}<br>
+                                    <span class="file-size">{{ (media.size / 1024)|number_format(1) }} KB</span>
+                                    <span class="text-muted">• {{ media.createdAt|date('d/m/Y') }}</span>
+                                </small>
+                            </p>
+                        </div>
+                        
+                        <div class="card-footer bg-transparent">
+                            <div class="btn-group w-100" role="group">
+                                <a href="{{ path('dahovi_tech_media_admin_show', {id: media.id}) }}" 
+                                   class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ path('dahovi_tech_media_admin_edit', {id: media.id}) }}" 
+                                   class="btn btn-outline-secondary btn-sm">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{{ path('dahovi_tech_media_api_download', {id: media.id}) }}" 
+                                   class="btn btn-outline-success btn-sm" download>
+                                    <i class="bi bi-download"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline-danger btn-sm" 
+                                        onclick="deleteMedia({{ media.id }})">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if pagination.totalPages > 1 %}
+            <nav aria-label="Navigation des pages">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item {{ pagination.page == 1 ? 'disabled' : '' }}">
+                        <a class="page-link" href="{{ path(app.request.get('_route'), app.request.query.all|merge({page: pagination.page - 1})) }}">
+                            Précédent
+                        </a>
+                    </li>
+                    
+                    {% for page in range(max(1, pagination.page - 2), min(pagination.totalPages, pagination.page + 2)) %}
+                        <li class="page-item {{ page == pagination.page ? 'active' : '' }}">
+                            <a class="page-link" href="{{ path(app.request.get('_route'), app.request.query.all|merge({page: page})) }}">
+                                {{ page }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                    
+                    <li class="page-item {{ pagination.page == pagination.totalPages ? 'disabled' : '' }}">
+                        <a class="page-link" href="{{ path(app.request.get('_route'), app.request.query.all|merge({page: pagination.page + 1})) }}">
+                            Suivant
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="text-center text-muted">
+                Page {{ pagination.page }} sur {{ pagination.totalPages }} 
+                ({{ pagination.total }} média{{ pagination.total > 1 ? 's' : '' }} au total)
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-inbox fs-1 text-muted mb-3"></i>
+                <h5>Aucun média trouvé</h5>
+                <p class="text-muted">
+                    {% if filters.search or filters.type %}
+                        Aucun média ne correspond à vos critères de recherche.
+                    {% else %}
+                        Commencez par télécharger vos premiers fichiers.
+                    {% endif %}
+                </p>
+                <a href="{{ path('dahovi_tech_media_admin_upload') }}" class="btn btn-primary">
+                    <i class="bi bi-cloud-upload me-2"></i>
+                    Télécharger des fichiers
+                </a>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block javascripts %}
+    <script>
+        function deleteMedia(mediaId) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer ce média ? Cette action est irréversible.')) {
+                fetch(`/api/media/${mediaId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => {
+                    if (response.ok) {
+                        location.reload();
+                    } else {
+                        alert('Erreur lors de la suppression du média.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Erreur:', error);
+                    alert('Erreur lors de la suppression du média.');
+                });
+            }
+        }
+    </script>
+{% endblock %}
